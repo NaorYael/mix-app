@@ -1,0 +1,215 @@
+<section class="mixer">
+  <header class="hero">
+    <p class="eyebrow">Mix</p>
+    <h1>Edit</h1>
+    <p class="lede">
+      Cut track 1 at an exact time, let it ring out in reverb, and start track 2
+      right on the cut. Everything runs in your browser.
+    </p>
+  </header>
+
+  @if (!full()) {
+  <div
+    class="dropzone"
+    [class.dropzone--active]="isDragOver()"
+    role="button"
+    tabindex="0"
+    aria-label="Add tracks to edit"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="$event.preventDefault(); fileInput.click()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      #fileInput
+      class="dropzone__input"
+      type="file"
+      accept=".wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,audio/*"
+      multiple
+      (change)="onFileInput($event)"
+      (click)="$event.stopPropagation()"
+    />
+    <div class="dropzone__icon" aria-hidden="true">✂</div>
+    <p class="dropzone__title">
+      {{ tracks().length === 0 ? 'Add two tracks' : 'Add track 2' }}
+    </p>
+    <p class="dropzone__hint">WAV, MP3, FLAC, M4A, AAC, OGG or OPUS.</p>
+  </div>
+  } @if (notice()) {
+  <p class="banner banner--warn" role="status">{{ notice() }}</p>
+  } @if (tracks().length > 0) {
+  <ol class="tracks">
+    @for (track of tracks(); track track.id; let i = $index) {
+    <li class="track">
+      <span class="track__index">{{ i + 1 }}</span>
+      <div class="track__names">
+        <p class="track__name">{{ track.name }}</p>
+        <p class="track__meta">
+          {{ formatDuration(track.duration) }} · {{ formatFileSize(track.size)
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove ' + track.name"
+        [disabled]="rendering()"
+        (click)="remove(track.id)"
+      >
+        ✕
+      </button>
+    </li>
+    @if (i === 0 && full()) {
+    <li class="transition">
+      cut at {{ cutText() }}{{ reverbSeconds() > 0 && reverbPercent() > 0 ? ' ·
+      ' + reverbSeconds() + 's reverb' : '' }}
+    </li>
+    } }
+  </ol>
+  }
+
+  <div class="settings">
+    <label class="field">
+      <span class="field__label">Cut track 1 at</span>
+      <input
+        type="text"
+        name="cut"
+        [value]="cutText()"
+        [disabled]="rendering()"
+        [attr.aria-invalid]="!!cutError()"
+        (input)="setCut($any($event.target).value)"
+      />
+      @if (cutError(); as message) {
+      <span class="field__error" role="alert">{{ message }}</span>
+      } @else {
+      <span class="field__hint">Track 2 starts here.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Play track 2 from</span>
+      <input
+        type="text"
+        name="start"
+        [value]="startText()"
+        [disabled]="rendering()"
+        [attr.aria-invalid]="!!startError()"
+        (input)="setStart($any($event.target).value)"
+      />
+      @if (startError(); as message) {
+      <span class="field__error" role="alert">{{ message }}</span>
+      } @else {
+      <span class="field__hint">Silence at that point is skipped.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label"
+        >Reverb length <strong>{{ reverbSeconds() }}s</strong></span
+      >
+      <input
+        type="range"
+        min="0"
+        [max]="maxReverbSeconds"
+        step="0.5"
+        [value]="reverbSeconds()"
+        [disabled]="rendering()"
+        (input)="setReverbSeconds($any($event.target).value)"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label"
+        >Reverb amount <strong>{{ reverbPercent() }}%</strong></span
+      >
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        [value]="reverbPercent()"
+        [disabled]="rendering()"
+        (input)="setReverbPercent($any($event.target).value)"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label">File name</span>
+      <input
+        type="text"
+        name="name"
+        [value]="editName()"
+        [disabled]="rendering()"
+        (input)="editName.set($any($event.target).value)"
+      />
+    </label>
+  </div>
+
+  <div class="toolbar">
+    <div class="summary" aria-live="polite">
+      @if (full()) {
+      <span>Edit length {{ formatDuration(editDuration()) }}</span>
+      } @else {
+      <span>{{ tracks().length }}/2 tracks</span>
+      }
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="button"
+        [disabled]="!full() || rendering()"
+        (click)="swap()"
+      >
+        Swap tracks
+      </button>
+      @if (rendering()) {
+      <button type="button" class="button" (click)="cancel()">Cancel</button>
+      } @else {
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="!canRender()"
+        (click)="render()"
+      >
+        Make edit
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (rendering()) {
+  <div class="result" role="status">
+    <div
+      class="progress"
+      [class.progress--indeterminate]="progress() === 0"
+      role="progressbar"
+      [attr.aria-valuenow]="progress()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div class="progress__bar" [style.width.%]="progress() || 30"></div>
+    </div>
+    <p class="result__label">Making your edit…</p>
+  </div>
+  } @if (error()) {
+  <p class="banner banner--error" role="alert">{{ error() }}</p>
+  } @if (resultUrl(); as url) {
+  <div class="result">
+    <p class="result__title">Your edit is ready: {{ outputName() }}</p>
+    <audio #player class="result__player" controls [src]="url"></audio>
+    <div class="result__actions">
+      <button type="button" class="button" (click)="playCut(player)">
+        Play the cut
+      </button>
+      <a
+        class="button button--primary button--link"
+        [href]="url"
+        [download]="outputName()"
+        >Download MP3</a
+      >
+    </div>
+  </div>
+  }
+</section>

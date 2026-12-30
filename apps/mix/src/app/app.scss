@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  width: fit-content;
+  margin: 1.5rem auto 0;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: #141a22;
+}
+
+.tabs__tab {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  background: transparent;
+  color: #9aa4b2;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  color: #f4f7fb;
+}
+
+.tabs__tab[aria-selected='true'] {
+  background: #7dd3c0;
+  color: #102017;
+}
+
+[hidden] {
+  display: none !important;
+}

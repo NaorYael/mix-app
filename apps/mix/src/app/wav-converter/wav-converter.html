@@ -1,0 +1,136 @@
+<section class="converter">
+  <header class="hero">
+    <p class="eyebrow">Mix</p>
+    <h1>WAV to MP3</h1>
+    <p class="lede">
+      Convert WAV files to MP3 at 320 kbps using libmp3lame in your browser.
+      Original files are never overwritten.
+    </p>
+  </header>
+
+  <div
+    class="dropzone"
+    [class.dropzone--active]="isDragOver()"
+    [class.dropzone--disabled]="converting()"
+    role="button"
+    tabindex="0"
+    aria-label="Select WAV files"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="$event.preventDefault(); fileInput.click()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      #fileInput
+      class="dropzone__input"
+      type="file"
+      accept=".wav,audio/wav,audio/wave,audio/x-wav"
+      multiple
+      [disabled]="converting()"
+      (change)="onFileInput($event)"
+      (click)="$event.stopPropagation()"
+    />
+    <div class="dropzone__icon" aria-hidden="true">♪</div>
+    <p class="dropzone__title">Select WAV files</p>
+    <p class="dropzone__hint">
+      Drop files here or click to browse. Multiple files are supported.
+    </p>
+  </div>
+
+  @if (converting()) {
+  <p class="banner banner--info" role="status">
+    Converting files one at a time. The first run may take a moment while the
+    engine loads.
+  </p>
+  } @if (items().length === 0) {
+  <div class="empty" role="status">
+    <h2>No files selected</h2>
+    <p>Choose one or more .wav files to convert them to 320 kbps MP3.</p>
+  </div>
+  } @else {
+  <div class="toolbar">
+    <div class="summary" aria-live="polite">
+      <span>{{ items().length }} selected</span>
+      <span>{{ completedCount() }} completed</span>
+      <span>{{ failedCount() }} failed</span>
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="!canConvert()"
+        (click)="convertAll()"
+      >
+        Convert All
+      </button>
+      <button
+        type="button"
+        class="button"
+        [disabled]="!canDownloadAll()"
+        (click)="downloadAll()"
+      >
+        Download All
+      </button>
+      <button
+        type="button"
+        class="button"
+        [disabled]="converting()"
+        (click)="clearAll()"
+      >
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <ul class="file-list">
+    @for (item of items(); track item.id) {
+    <li class="file-card" [attr.data-status]="item.status">
+      <div class="file-card__main">
+        <div class="file-card__names">
+          <p class="file-card__name">{{ item.originalName }}</p>
+          <p class="file-card__meta">
+            {{ formatFileSize(item.size) }} @if (item.status === 'completed') {
+            <span>→ {{ item.outputName }}</span>
+            }
+          </p>
+        </div>
+        <span class="status" [attr.data-status]="item.status">
+          {{ statusLabel(item) }}
+        </span>
+      </div>
+
+      @if (item.status === 'converting') {
+      <div
+        class="progress"
+        [class.progress--indeterminate]="item.progress === 0"
+        role="progressbar"
+        [attr.aria-valuenow]="item.progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div class="progress__bar" [style.width.%]="item.progress || 30"></div>
+      </div>
+      <p class="progress__label">
+        @if (item.progress > 0) { {{ item.progress }}% } @else { Preparing
+        conversion… }
+      </p>
+      } @if (item.error) {
+      <p class="file-card__error" role="alert">{{ item.error }}</p>
+      } @if (item.status === 'completed') {
+      <div class="file-card__actions">
+        <button
+          type="button"
+          class="button button--small"
+          (click)="download(item)"
+        >
+          Download MP3
+        </button>
+      </div>
+      }
+    </li>
+    }
+  </ul>
+  }
+</section>

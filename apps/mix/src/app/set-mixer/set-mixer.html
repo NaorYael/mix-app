@@ -1,0 +1,364 @@
+<section class="mixer">
+  <header class="hero">
+    <p class="eyebrow">Mix</p>
+    <h1>Set Mixer</h1>
+    <p class="lede">
+      Drop your tracks, put them in order, and get one continuous MP3 set with
+      smooth crossfades between every track. Everything runs in your browser.
+    </p>
+  </header>
+
+  <div
+    class="dropzone"
+    [class.dropzone--active]="isDragOver()"
+    [class.dropzone--disabled]="mixing()"
+    role="button"
+    tabindex="0"
+    aria-label="Add tracks"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="$event.preventDefault(); fileInput.click()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      #fileInput
+      class="dropzone__input"
+      type="file"
+      accept=".wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,audio/*"
+      multiple
+      [disabled]="mixing()"
+      (change)="onFileInput($event)"
+      (click)="$event.stopPropagation()"
+    />
+    <div class="dropzone__icon" aria-hidden="true">♫</div>
+    <p class="dropzone__title">Add tracks</p>
+    <p class="dropzone__hint">WAV, MP3, FLAC, M4A, AAC, OGG or OPUS.</p>
+  </div>
+
+  @if (notice()) {
+  <p class="banner banner--warn" role="status">{{ notice() }}</p>
+  } @if (tracks().length === 0) {
+  <div class="empty" role="status">
+    <h2>No tracks yet</h2>
+    <p>Add two or more tracks to build a set.</p>
+  </div>
+  } @else {
+  <div class="modes" role="radiogroup" aria-label="Mix style">
+    <button
+      type="button"
+      role="radio"
+      class="modes__mode"
+      [attr.aria-checked]="mode() === 'dj'"
+      [disabled]="mixing()"
+      (click)="setMode('dj')"
+    >
+      DJ mix <small>beat-matched</small>
+    </button>
+    <button
+      type="button"
+      role="radio"
+      class="modes__mode"
+      [attr.aria-checked]="mode() === 'crossfade'"
+      [disabled]="mixing()"
+      (click)="setMode('crossfade')"
+    >
+      Crossfade <small>simple blend</small>
+    </button>
+  </div>
+
+  <div class="settings">
+    @if (mode() === 'dj') {
+    <label class="field">
+      <span class="field__label">Set tempo (BPM)</span>
+      <input
+        type="number"
+        min="40"
+        max="240"
+        step="0.1"
+        [value]="setBpmOverride() ?? ''"
+        [placeholder]="suggestedBpm() ? 'Auto · ' + suggestedBpm() : 'Auto'"
+        [disabled]="mixing()"
+        (change)="setSetBpm($any($event.target).value)"
+      />
+      <span class="field__hint">Tracks within ±8% are stretched to it.</span>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Transition length</span>
+      <select
+        [value]="bars()"
+        [disabled]="mixing()"
+        (change)="setBars($any($event.target).value)"
+      >
+        @for (option of barOptions; track option) {
+        <option [value]="option">{{ option }} bars</option>
+        }
+      </select>
+    </label>
+
+    <label class="field field--check">
+      <input
+        type="checkbox"
+        [checked]="bassSwap()"
+        [disabled]="mixing()"
+        (change)="setBassSwap($any($event.target).checked)"
+      />
+      <span class="field__label">Bass swap</span>
+      <span class="field__hint">Only one kick drum at a time.</span>
+    </label>
+
+    <label class="field field--check">
+      <input
+        type="checkbox"
+        [checked]="phraseAware()"
+        [disabled]="mixing()"
+        (change)="setPhraseAware($any($event.target).checked)"
+      />
+      <span class="field__label">Mix on phrases</span>
+      <span class="field__hint"
+        >Blend over the outro; the next drop lands on the cut.</span
+      >
+    </label>
+    }
+
+    <label class="field">
+      <span class="field__label">
+        {{ mode() === 'dj' ? 'Fallback crossfade' : 'Crossfade' }}
+        <strong>{{ effectiveCrossfade() }}s</strong>
+      </span>
+      <input
+        type="range"
+        min="0"
+        [max]="maxCrossfade()"
+        step="1"
+        [value]="effectiveCrossfade()"
+        [disabled]="mixing()"
+        (input)="setCrossfade($any($event.target).value)"
+      />
+      @if (crossfadeSeconds() > maxCrossfade()) {
+      <span class="field__hint"
+        >Capped at {{ maxCrossfade() }}s for the shortest track.</span
+      >
+      } @else if (effectiveCrossfade() === 0) {
+      <span class="field__hint">Hard cut, no overlap.</span>
+      } @else if (mode() === 'dj') {
+      <span class="field__hint">For tracks that can't be beat-matched.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Fade shape</span>
+      <select
+        [value]="curve()"
+        [disabled]="mixing()"
+        (change)="setCurve($any($event.target).value)"
+      >
+        @for (option of curves; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">File name</span>
+      <input
+        type="text"
+        [value]="setName()"
+        [disabled]="mixing()"
+        (input)="setName.set($any($event.target).value)"
+      />
+    </label>
+  </div>
+
+  <div class="toolbar">
+    <div class="summary" aria-live="polite">
+      <span>{{ tracks().length }} tracks</span>
+      <span>Set length {{ formatDuration(setDuration()) }}</span>
+      @if (mode() === 'dj') { @if (analyzing()) {
+      <span>Analyzing tracks…</span>
+      } @else {
+      <span
+        >{{ beatmatchedCount() }}/{{ tracks().length - 1 }} beat-matched @if
+        (djPlan().setBpm) { at {{ djPlan().setBpm }} BPM }</span
+      >
+      } }
+    </div>
+    <div class="actions">
+      @if (mixing()) {
+      <button type="button" class="button" (click)="cancel()">Cancel</button>
+      } @else {
+      <button
+        type="button"
+        class="button"
+        [disabled]="!canAutoOrder()"
+        title="Order by tempo and key for the smoothest transitions"
+        (click)="sortForMixing()"
+      >
+        Auto-order
+      </button>
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="!canMix()"
+        (click)="mix()"
+      >
+        Mix Set
+      </button>
+      }
+      <button
+        type="button"
+        class="button"
+        [disabled]="mixing()"
+        (click)="clearAll()"
+      >
+        Clear
+      </button>
+    </div>
+  </div>
+
+  @if (mixing()) {
+  <div class="result" role="status">
+    <div
+      class="progress"
+      [class.progress--indeterminate]="progress() === 0"
+      role="progressbar"
+      [attr.aria-valuenow]="progress()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div class="progress__bar" [style.width.%]="progress() || 30"></div>
+    </div>
+    <p class="result__label">
+      @if (progress() > 0) { Mixing… {{ progress() }}% } @else { Loading tracks…
+      the first run also loads the audio engine. }
+    </p>
+  </div>
+  } @if (error()) {
+  <p class="banner banner--error" role="alert">{{ error() }}</p>
+  } @if (resultUrl(); as url) {
+  <div class="result">
+    <p class="result__title">Your set is ready: {{ outputName() }}</p>
+    <audio class="result__player" controls [src]="url"></audio>
+    <button type="button" class="button button--primary" (click)="download()">
+      Download MP3
+    </button>
+  </div>
+  }
+
+  <ol class="tracks">
+    @for (track of tracks(); track track.id; let i = $index, last = $last) {
+    <li
+      class="track"
+      [class.track--dragging]="draggedIndex() === i"
+      [attr.draggable]="!mixing()"
+      (dragstart)="onRowDragStart(i, $event)"
+      (dragover)="onRowDragOver($event)"
+      (drop)="onRowDrop(i, $event)"
+      (dragend)="onRowDragEnd()"
+    >
+      <span class="track__handle" aria-hidden="true">⋮⋮</span>
+      <span class="track__index">{{ i + 1 }}</span>
+      <div class="track__names">
+        <p class="track__name">{{ track.name }}</p>
+        <p class="track__meta">
+          {{ formatDuration(track.duration) }} · {{ formatFileSize(track.size)
+          }}
+        </p>
+        @if (structureView(i); as view) {
+        <div
+          class="sections"
+          role="img"
+          [attr.aria-label]="'Sections of ' + track.name"
+        >
+          @for (section of view.sections; track section.left) {
+          <span
+            class="sections__part"
+            [attr.data-kind]="section.kind"
+            [style.left.%]="section.left"
+            [style.width.%]="section.width"
+            [title]="section.label"
+          ></span>
+          } @if (mode() === 'dj') {
+          <span
+            class="sections__played"
+            [style.left.%]="view.playLeft"
+            [style.width.%]="view.playWidth"
+            title="Part that plays in the set"
+          ></span>
+          }
+        </div>
+        }
+        <p class="track__analysis">
+          @switch (track.analysisState) { @case ('pending') {
+          <span class="tag">Analyzing…</span>
+          } @case ('failed') {
+          <span class="tag tag--warn">Can't analyze</span>
+          } @case ('done') { @if (track.analysis?.bpm; as bpm) {
+          <span class="tag">{{ bpm.toFixed(1) }} BPM</span>
+          } @if (mode() === 'dj' && stretchLabel(i); as stretch) {
+          <span class="tag tag--accent" title="Tempo change in the set"
+            >{{ stretch }}</span
+          >
+          } @if (track.analysis?.camelot) {
+          <span class="tag" [title]="track.analysis?.key ?? ''"
+            >{{ track.analysis?.camelot }} @if (track.analysis?.key) { · {{
+            track.analysis?.key }} }</span
+          >
+          } } }
+        </p>
+      </div>
+      <div class="track__actions">
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Move ' + track.name + ' up'"
+          [disabled]="i === 0 || mixing()"
+          (click)="move(i, i - 1)"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Move ' + track.name + ' down'"
+          [disabled]="last || mixing()"
+          (click)="move(i, i + 1)"
+        >
+          ↓
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Remove ' + track.name"
+          [disabled]="mixing()"
+          (click)="remove(track.id)"
+        >
+          ✕
+        </button>
+      </div>
+    </li>
+    @if (!last) { @if (mode() === 'dj' && djPlan().transitions[i]; as t) {
+    <li class="transition" [attr.data-kind]="t.kind">
+      @switch (t.kind) { @case ('beatmatch') { {{ t.bars }} bars beat-matched
+      @switch (t.phrase) { @case ('outro-intro') { over the outro · drop on the
+      cut } @case ('outro') { over the outro } @case ('intro') { · drop on the
+      cut } } @if (bassSwap()) { · bass swap } } @case ('crossfade') { {{
+      t.overlap }}s crossfade } @case ('cut') { cut } } @if (t.reason) {
+      <span class="transition__note">— {{ t.reason }}</span>
+      } @if (t.harmonic === true) {
+      <span class="transition__key">· keys match</span>
+      } @else if (t.harmonic === false) {
+      <span class="transition__key transition__key--clash">· key clash</span>
+      }
+    </li>
+    } @else {
+    <li class="transition">
+      {{ effectiveCrossfade() > 0 ? effectiveCrossfade() + 's crossfade' : 'cut'
+      }}
+    </li>
+    } } }
+  </ol>
+  }
+</section>

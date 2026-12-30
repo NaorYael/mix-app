@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mix",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["nx", "serve", "mix", "--port", "4200"],
+      "port": 4200
+    }
+  ]
+}

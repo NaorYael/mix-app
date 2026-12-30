@@ -1,0 +1,65 @@
+<nav class="tabs" role="tablist" aria-label="Tools">
+  <button
+    type="button"
+    role="tab"
+    class="tabs__tab"
+    id="tab-convert"
+    aria-controls="panel-convert"
+    [attr.aria-selected]="tab() === 'convert'"
+    (click)="selectTab('convert')"
+  >
+    WAV → MP3
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="tabs__tab"
+    id="tab-set"
+    aria-controls="panel-set"
+    [attr.aria-selected]="tab() === 'set'"
+    (click)="selectTab('set')"
+  >
+    Set Mixer
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="tabs__tab"
+    id="tab-edit"
+    aria-controls="panel-edit"
+    [attr.aria-selected]="tab() === 'edit'"
+    (click)="selectTab('edit')"
+  >
+    Edit
+  </button>
+</nav>
+
+<div
+  id="panel-convert"
+  role="tabpanel"
+  aria-labelledby="tab-convert"
+  [hidden]="tab() !== 'convert'"
+>
+  <app-wav-converter></app-wav-converter>
+</div>
+
+@if (setMixerOpened()) {
+<div
+  id="panel-set"
+  role="tabpanel"
+  aria-labelledby="tab-set"
+  [hidden]="tab() !== 'set'"
+>
+  <app-set-mixer></app-set-mixer>
+</div>
+} @if (editorOpened()) {
+<div
+  id="panel-edit"
+  role="tabpanel"
+  aria-labelledby="tab-edit"
+  [hidden]="tab() !== 'edit'"
+>
+  <app-track-editor></app-track-editor>
+</div>
+}
+<router-outlet></router-outlet>

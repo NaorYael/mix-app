@@ -1,0 +1,90 @@
+$accent: #7dd3c0;
+$panel: #141a22;
+$muted: #8b96a5;
+$raised: #243040;
+
+/* Beat-matching (DJ mode) parts of the set mixer. */
+
+.modes {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.modes__mode {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  border: 1px solid #3d4a5c;
+  border-radius: 0.9rem;
+  background: $panel;
+  color: #b7c0cc;
+  font-weight: 600;
+  cursor: pointer;
+  small {
+    display: block;
+    color: $muted;
+    font-weight: 400;
+  }
+  &[aria-checked='true'] {
+    border-color: $accent;
+    color: #f4f7fb;
+  }
+}
+.field--check {
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  .field__hint {
+    grid-column: 1 / -1;
+  }
+}
+.track__analysis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0;
+}
+.tag {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: $raised;
+  color: #b7c0cc;
+  font-size: 0.75rem;
+}
+.tag--accent,
+.transition[data-kind='beatmatch'] {
+  color: $accent;
+}
+.tag--warn,
+.transition__note {
+  color: $muted;
+}
+.transition__key {
+  color: #8be0b0;
+}
+
+.sections {
+  position: relative;
+  height: 0.5rem;
+  margin-top: 0.4rem;
+  border-radius: 999px;
+  background: #0e1318;
+  overflow: hidden;
+}
+.sections__part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #3d4a5c;
+  &[data-kind='main'] {
+    background: #5a6b80;
+  }
+  &[data-kind='breakdown'] {
+    background: #2b3a4d;
+  }
+}
+.sections__played {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px $accent;
+}
