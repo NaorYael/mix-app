@@ -7,6 +7,7 @@ Audio tools that run entirely in your browser. Files are never uploaded.
 - **WAV → MP3:** convert WAV files to 320 kbps MP3.
 - **Set Mixer:** join tracks into one set, beat-matched or with a crossfade.
 - **Edit:** cut one track into another at an exact time, with a reverb tail.
+- **Stems:** split a song into an acapella and an instrumental. The first split downloads a 181 MB model.
 
 ## Development
 

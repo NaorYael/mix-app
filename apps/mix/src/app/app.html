@@ -32,6 +32,17 @@
   >
     Edit
   </button>
+  <button
+    type="button"
+    role="tab"
+    class="tabs__tab"
+    id="tab-stems"
+    aria-controls="panel-stems"
+    [attr.aria-selected]="tab() === 'stems'"
+    (click)="selectTab('stems')"
+  >
+    Stems
+  </button>
 </nav>
 
 <div
@@ -60,6 +71,15 @@
   [hidden]="tab() !== 'edit'"
 >
   <app-track-editor></app-track-editor>
+</div>
+} @if (stemsOpened()) {
+<div
+  id="panel-stems"
+  role="tabpanel"
+  aria-labelledby="tab-stems"
+  [hidden]="tab() !== 'stems'"
+>
+  <app-stem-splitter></app-stem-splitter>
 </div>
 }
 <router-outlet></router-outlet>

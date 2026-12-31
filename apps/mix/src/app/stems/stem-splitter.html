@@ -1,0 +1,126 @@
+<section class="mixer">
+  <header class="hero">
+    <p class="eyebrow">Mix</p>
+    <h1>Stems</h1>
+    <p class="lede">
+      Split a song into an acapella and an instrumental. Your song stays in your
+      browser. The first split downloads a {{ modelSize }} model, which is then
+      kept on this device.
+    </p>
+  </header>
+
+  @if (song(); as file) {
+  <div class="track">
+    <div class="track__names">
+      <p class="track__name">{{ file.name }}</p>
+      <p class="track__meta">
+        {{ formatDuration(duration()) }} · {{ formatFileSize(file.size) }}
+      </p>
+    </div>
+    <button
+      type="button"
+      class="icon-button"
+      [attr.aria-label]="'Remove ' + file.name"
+      [disabled]="splitting()"
+      (click)="removeSong()"
+    >
+      ✕
+    </button>
+  </div>
+  } @else {
+  <div
+    class="dropzone"
+    [class.dropzone--active]="isDragOver()"
+    role="button"
+    tabindex="0"
+    aria-label="Choose a song to split"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="$event.preventDefault(); fileInput.click()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      #fileInput
+      class="dropzone__input"
+      type="file"
+      accept=".wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,audio/*"
+      (change)="onFileInput($event)"
+      (click)="$event.stopPropagation()"
+    />
+    <div class="dropzone__icon" aria-hidden="true">♫</div>
+    <p class="dropzone__title">Add a song</p>
+    <p class="dropzone__hint">
+      WAV, MP3, FLAC, M4A, AAC, OGG or OPUS, up to {{ maxMinutes }} minutes.
+    </p>
+  </div>
+  } @if (notice()) {
+  <p class="banner banner--warn" role="status">{{ notice() }}</p>
+  } @if (tooLong()) {
+  <p class="banner banner--error" role="alert">
+    This song is longer than {{ maxMinutes }} minutes, which is too much for a
+    browser tab to split.
+  </p>
+  } @if (song()) {
+  <div class="toolbar">
+    <div class="summary"></div>
+    <div class="actions">
+      @if (splitting()) {
+      <button type="button" class="button" (click)="cancel()">Cancel</button>
+      } @else {
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="!canSplit()"
+        (click)="split()"
+      >
+        {{ stems().length > 0 ? 'Split again' : 'Split song' }}
+      </button>
+      }
+    </div>
+  </div>
+  } @if (splitting()) {
+  <div class="result">
+    <div
+      class="progress"
+      [class.progress--indeterminate]="percent() === 0"
+      role="progressbar"
+      [attr.aria-label]="stageLabel()"
+      [attr.aria-valuenow]="percent()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div class="progress__bar" [style.width.%]="percent() || 30"></div>
+    </div>
+    <p class="result__label">
+      <span role="status">{{ stageLabel() }}</span>
+      @if (percent() > 0) { {{ percent() }}% }
+    </p>
+    @if (slow()) {
+    <p class="result__label result__label--muted">
+      This browser can't use the graphics card, so this may take several
+      minutes.
+    </p>
+    }
+  </div>
+  } @if (error()) {
+  <p class="banner banner--error" role="alert">{{ error() }}</p>
+  } @for (stem of stems(); track stem.url) {
+  <div class="result">
+    <p class="result__title">{{ stem.title }}</p>
+    <audio
+      class="result__player"
+      controls
+      [src]="stem.url"
+      [attr.aria-label]="stem.title"
+    ></audio>
+    <a
+      class="button button--primary button--link"
+      [href]="stem.url"
+      [download]="stem.fileName"
+      >Download MP3</a
+    >
+  </div>
+  }
+</section>
